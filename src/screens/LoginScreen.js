@@ -1,7 +1,22 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert,} from "react-native";
-import { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword,} from "../../FireConfig";
-import { useNavigation } from '@react-navigation/native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+} from "react-native";
+import {
+  auth,
+} from "../../FireConfig";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
+import { db } from "../../FireConfig";
+import { doc, setDoc } from "firebase/firestore"; 
+import { useNavigation } from "@react-navigation/native";
 
 export default function LoginScreen() {
   const [isRegistering, setIsRegistering] = useState(false);
@@ -13,23 +28,35 @@ export default function LoginScreen() {
   const handleAuth = async () => {
     if (isRegistering) {
       if (password !== confirmPassword) {
-        Alert.alert("Erro", "As senhas não coincidem.");
+      alert("Erro", "As senhas não coincidem.");
         return;
       }
       try {
-        await createUserWithEmailAndPassword(auth, email, password);
-        Alert.alert("Sucesso", "Conta criada com sucesso!");
-        navigation.navigate("Home"); // redireciona após registro
+        const userCredential = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+        // Registro no Firestore
+        const { uid } = userCredential.user;
+        await setDoc(doc(db, "usuarios", uid), {
+          email: email,
+          criadoEm: new Date(),
+        });
+
+      alert("Sucesso", "Conta criada com sucesso!");
+        navigation.navigate("Home");
       } catch (error) {
-        Alert.alert("Erro", error.message);
+      alert("Erro", error.message);
       }
     } else {
       try {
         await signInWithEmailAndPassword(auth, email, password);
-        Alert.alert("Bem-vindo", "Login realizado com sucesso!");
-        navigation.navigate("Home"); // redireciona após login
+      alert("Bem-vindo", "Login realizado com sucesso!");
+        navigation.navigate("Home");
       } catch (error) {
-        Alert.alert("Erro", error.message);
+      alert("Erro", error.message);
       }
     }
   };
@@ -57,7 +84,7 @@ export default function LoginScreen() {
         value={password}
       />
 
-{isRegistering && (
+      {isRegistering && (
         <TextInput
           style={styles.input}
           onChangeText={setConfirmPassword}
@@ -83,6 +110,7 @@ export default function LoginScreen() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
